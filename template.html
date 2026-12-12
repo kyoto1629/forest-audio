@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Лесной мониторинг · Проверка записей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#222e2a;background:#fff;font:15px/1.45 "Segoe UI",Arial,sans-serif}
+main{width:min(1090px,94%);margin:32px auto}
+header{border-top:3px solid #185c47;padding:18px 0 20px}
+h1{font-size:clamp(23px,3vw,31px);line-height:1.2;margin:0 0 7px;font-weight:650}
+p{margin:0;color:#50605a}
+section{display:flex;flex-wrap:wrap;gap:12px 0;border-block:1px solid #cdd7d2;padding:14px 0}
+article{flex:1;display:flex;align-items:baseline;gap:10px;color:#42564f}
+b{font-size:23px;color:#152f26;font-weight:600;order:-1}
+article:nth-child(2) b,mark{color:#934400}
+nav{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0 14px}
+input{accent-color:#196048;vertical-align:middle}
+input[type=number]{font:inherit;width:86px;padding:4px 7px;border:1px solid #879d94;border-radius:3px}
+#note{margin-left:auto;font-size:14px}
+div{overflow:auto;max-height:66vh;border-bottom:1px solid #cad6d0}
+table{width:100%;border-spacing:0;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:10px 12px;border-bottom:1px solid #e1e7e4}
+th{position:sticky;top:0;background:#e8f0ec;font-size:14px;font-weight:600;color:#254639}
+td:first-child{font-family:Consolas,monospace;font-size:14px}
+td[title]{white-space:normal;min-width:125px;cursor:help}
+tbody tr:hover{background:#f3f7f5}
+td:nth-child(3){font-weight:600;color:#17533e}
+mark{background:none;font-weight:600}
+details,footer{margin-top:14px;font-size:14px;color:#50605a}
+summary{cursor:pointer;color:#17533e;width:fit-content}
+details p{max-width:780px;margin-top:8px}
+@media(max-width:800px){article{flex:0 0 50%}#note{margin:0}main{margin:16px auto}td,th{padding:8px}article{font-size:14px;gap:6px}}
+@media print{div{max-height:none;overflow:visible}}
+</style>
+<main><header>
+<h1>Поиск звука бензопилы в лесу</h1>
+<p id="source">Акустический мониторинг · YAMNet</p></header>
+<section id="stats"></section>
+<nav><label>Порог срабатывания &nbsp;<input id="limit" type="number" min="0" max="1" step="any" value="THRESHOLD_VALUE"></label>
+<label><input id="only" type="checkbox" checked> Только на проверку</label>
+<p id="note" aria-live="polite"></p></nav>
+<div><table><thead><tr><th>Файл</th><th>Пик, с</th><th>Оценка «Бензопила»</th><th>Ведущий класс</th><th id="truth">Разметка</th><th>Статус</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Как читать таблицу</summary>
+<p>Записи отсортированы по убыванию оценки класса «Бензопила». В столбце «Пик» указан фрагмент с максимальной оценкой этого класса. Начните прослушивание с него.</p>
+<p>Ведущий класс получил самую высокую оценку среди всех звуков в этом фрагменте.<span id="explain"> Разметка относится ко всей записи. В число пропусков входят записи с меткой «Бензопила» ниже порога.</span> Наведите курсор на название класса, чтобы увидеть оригинал.</p></details>
+<footer>Оценка класса Chainsaw не равна вероятности вырубки. Изменение порога влияет только на эту страницу.</footer></main>
+<script>
+const data=ROWS_JSON;
+const labels=LABELS_JSON;
+const get=id=>document.getElementById(id);
+data.sort((a,b)=>b.score-a.score);
+const demo=!!data[0].category;
+if(demo)get('source').textContent+=' · Тестовая выборка ESC-50';
+get('truth').hidden=!demo;
+get('explain').hidden=!demo;
+function draw(){
+ const t=get('limit').valueAsNumber;
+ if(!(t>=0 && t<=1)){get('note').textContent='Введите порог от 0 до 1';return}
+ const alerts=data.filter(r=>r.score>=t);
+ const cards=[['Записей',data.length],['На проверку',alerts.length],['Ниже порога',data.length-alerts.length]];
+ if(demo)cards.push(['Пропуски',data.filter(r=>r.score<t && r.category==='chainsaw').length]);
+ get('stats').replaceChildren();
+ for(const [label,value] of cards){
+   const el=document.createElement('article');el.textContent=label;
+   const num=document.createElement('b');num.textContent=value;el.append(num);get('stats').append(el);
+ }
+ const rows=get('only').checked?alerts:data;
+ get('note').textContent='Показано '+rows.length+' из '+data.length;
+ const body=document.querySelector('tbody');body.replaceChildren();
+ for(const r of rows){
+   const tr=body.insertRow();
+   const cells=[r.filename,r.start.toFixed(2)+' – '+r.end.toFixed(2),r.score.toFixed(5),r.top];
+   if(demo)cells.push(r.category);
+   cells.forEach((v,i)=>{
+     const cell=tr.insertCell();
+     cell.textContent=i>=3 ? (labels[v] ?? v) : v;
+     if(i>=3)cell.title=v;
+   });
+   const flag=r.score>=t;
+   const status=document.createElement(flag?'mark':'span');
+   status.textContent=flag?'Проверить':'Ниже порога';tr.insertCell().append(status);
+ }
+}
+get('limit').oninput=draw;get('only').onchange=draw;draw();
+</script></html>

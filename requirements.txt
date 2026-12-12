@@ -1,0 +1,6 @@
+numpy==2.2.5
+scipy==1.17.1
+onnxruntime==1.32.0
+pandas==2.2.3
+matplotlib==3.10.5
+jupyterlab>=4,<5

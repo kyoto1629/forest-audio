@@ -1,0 +1,7 @@
+data/
+monitoring/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.wav
+*.onnx
